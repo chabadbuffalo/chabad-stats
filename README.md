@@ -1,29 +1,86 @@
 # Chabad Stats
 
-See who is visiting your Chabad house's websites, as it happens. A WordPress plugin that runs on **your own server**: no monthly fee, no outside statistics service.
+See who visits your Chabad house's websites, how they found you and what they did. It's a WordPress plugin that runs on your own server.
 
-- **Every visit:** the pages they read, how long they stayed, their city, device and internet provider, and how they found you.
-- **Session replays:** watch what a visitor saw and did. What people type into forms is hidden unless you choose otherwise. Share a replay by link.
-- **Heatmaps:** where people click and how far they scroll.
-- **All your sites in one list**, also ones that are not WordPress, and one journey when a visitor goes from one to another.
-- **Traffic sources:** search, social, ads, email, AI chatbots, other websites. Google search words through Google's Site Kit plugin.
-- **Goals, links and pixels:** donations (GiveWP), forms, downloads; a short link per flyer or QR code; an invisible image for emails.
-- **Weekly emails**, visitor alerts, and phone notifications. Nothing is sent on Shabbat.
-- **Phone app** you can install.
+**[Download](https://github.com/chabadbuffalo/chabad-stats/releases/latest)** · **[See more pictures](https://www.chabadbuffalo.com/apps/stats/)** · **[Setup guide](SETUP.md)**
+
+![Summary](docs/summary.jpg)
+
+## Who it's for
+
+Chabad houses with at least one WordPress site. You can add your other sites too, WordPress or not.
+
+Not a Chabad house? Please call it **Stats** and leave out the Chabad name.
+
+## What it does
+
+- **Every visit:** pages, time, city, device and internet provider.
+- **Recordings** of visits you can watch and share by link. What people type is hidden unless you change that.
+- **Heatmaps** of where people click and how far they scroll.
+- **Where visitors came from:** search, social, ads, email, AI chatbots and other websites.
+- **All your sites in one list.** A visitor who goes from one to another shows as one visit.
+- **Goals:** donations (GiveWP), forms, downloads and clicks to other sites.
+- **Short links** for flyers and QR codes that count each click.
+- **Weekly email report**, and alerts when a visitor you named comes back.
+- **Phone app** with notifications, quiet on Shabbat.
+
+## Claude adapts it to what you use
+
+Donations are counted from GiveWP. On another donation or form tool? Tell Claude: "Adapt Chabad Stats to the donation and form tools we use." Keep a note of your changes, because an update can overwrite them.
+
+## Pictures
+
+| | |
+|---|---|
+| ![Every visit](docs/activity.jpg) | ![Watching a visit](docs/replay.jpg) |
+| Every visit | Watch what a visitor saw and did |
+
+![Heatmap](docs/heatmap.jpg)
+
+*The sites, visitors and numbers in these pictures are made up.*
+
+## What you need
+
+- WordPress 6 or newer (not a multisite network) and PHP 8 or newer
+- https, for the phone app and notifications
+- About 1 GB of free space
 
 ## Install
 
-Read **[SETUP.md](SETUP.md)**. If you use Claude, tell it: *"Install Chabad Stats on my site using SETUP.md."*
+1. Download `chabad-stats.zip` from the [latest release](https://github.com/chabadbuffalo/chabad-stats/releases/latest).
+2. Back up your website.
+3. In WordPress, go to **Plugins → Add New → Upload Plugin**, choose the file and activate it.
+4. Open **Chabad Stats → Sites & Setup**. It starts recording that site right away.
 
-Or by hand: WordPress → Plugins → Add New → Upload Plugin → `chabad-stats.zip` → Activate → **Chabad Stats → Sites & Setup**.
+## Setup
 
-## What's in this package
+1. Go through the checklist at the top of the page.
+2. Choose what is recorded.
+3. Add your other sites. Ones that aren't on this WordPress need one line pasted in.
+4. Open **yoursite.org/stats** and install it on your phone.
 
-| Path | What it is |
-|---|---|
-| `chabad-stats/` | The plugin. `chabad-stats.php` lists what each file does. |
-| `SETUP.md` | Step-by-step setup, written for Claude or a web person. |
+Details are in [SETUP.md](SETUP.md).
 
-Uses [rrweb](https://github.com/rrweb-io/rrweb) for recordings (MIT), a reader for location files by MaxMind (Apache 2.0), Open Sans (OFL), location data from [DB-IP](https://db-ip.com) (CC BY 4.0) and [GeoNames](https://www.geonames.org) (CC BY 4.0). Charts, map and replay player load from public code libraries (cdnjs, unpkg) in the app only, never on your website's pages.
+## Privacy and where data is stored
 
-Made by [ChabadBuffalo.com](https://www.chabadbuffalo.com/apps/stats/).
+- Visits are in your own website's database. Recordings are in a private folder on your server and are deleted after 30 days, unless you change that.
+- Visits and recordings are not sent to an outside statistics service. City and provider are looked up on your server.
+- The app loads its charts, map and replay player from public services when you open it.
+- Visitors whose browser asks not to be tracked are left out, unless you change that.
+- **Tell your visitors.** Say in your privacy policy that visits are recorded. The plugin suggests wording. Some places require consent first.
+
+## Updating
+
+It doesn't update itself. Back up, then upload the new version the same way and choose **Replace current with uploaded**.
+
+## Help
+
+Email [apps@chabadbuffalo.com](mailto:apps@chabadbuffalo.com). Please don't send passwords or visitors' details.
+
+## License
+
+GPL v2 or later. See [LICENSE](LICENSE). You may use it, change it and pass it on; versions you pass on must stay open too.
+
+Uses rrweb (MIT), the MaxMind reader (Apache 2.0) and Open Sans (OFL); their notices are in `chabad-stats/lib/`. Location data by [DB-IP](https://db-ip.com) and [GeoNames](https://www.geonames.org) (CC BY 4.0).
+
+Made by [ChabadBuffalo.com](https://www.chabadbuffalo.com/).
