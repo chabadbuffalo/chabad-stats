@@ -1,0 +1,18 @@
+# Made by the release step
+build/
+*.zip
+
+# Only for ChabadBuffalo's own server
+cb-rec-live/
+tools/
+
+# Private: visitor data, databases, logs, settings
+chabad-stats-data-*/
+*.mmdb
+*.sql
+*.sqlite
+*.log
+.env*
+wp-config.php
+
+.DS_Store
