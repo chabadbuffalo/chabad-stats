@@ -1,6 +1,6 @@
 # Chabad Stats
 
-See who visits your Chabad house's websites, how they found you and what they did. It's a WordPress plugin that runs on your own server.
+See who visits your Chabad institution's websites, how they found you and what they did. It's a WordPress plugin that runs on your own server.
 
 **[Download](https://github.com/chabadbuffalo/chabad-stats/releases/latest)** · **[See more pictures](https://www.chabadbuffalo.com/apps/stats/)** · **[Setup guide](SETUP.md)**
 
@@ -8,9 +8,7 @@ See who visits your Chabad house's websites, how they found you and what they di
 
 ## Who it's for
 
-Chabad houses with at least one WordPress site. You can add your other sites too, WordPress or not.
-
-Not a Chabad house? Please call it **Stats** and leave out the Chabad name.
+Chabad institutions with at least one WordPress site. You can add your other sites too, WordPress or not.
 
 ## What it does
 
@@ -57,7 +55,8 @@ Donations are counted from GiveWP. On another donation or form tool? Tell Claude
 1. Go through the checklist at the top of the page.
 2. Choose what is recorded.
 3. Add your other sites. Ones that aren't on this WordPress need one line pasted in.
-4. Open **yoursite.org/stats** and install it on your phone.
+4. **Give it its own address (recommended):** **stats.yoursite.org** instead of yoursite.org/stats. Add the subdomain at your web host, then type it under **Own address** on the same page.
+5. Open Chabad Stats at that address and install it on your phone.
 
 Details are in [SETUP.md](SETUP.md).
 

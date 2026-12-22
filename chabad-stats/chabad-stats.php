@@ -3,7 +3,7 @@
  * Plugin Name: Chabad Stats
  * Plugin URI: https://www.chabadbuffalo.com/apps/stats/
  * Description: See who is visiting your websites, as it happens: visitor activity, session replays, heatmaps, traffic sources, links, weekly emails and a phone app. Everything stays on your own server.
- * Version: 1.0.0
+ * Version: 1.1.0
  * Requires at least: 6.0
  * Requires PHP: 8.0
  * Author: ChabadBuffalo.com
@@ -15,6 +15,7 @@
  *   net.php      the visitor's address, place and provider (shared with c.php);  geoip.php  keeps the location files fresh
  *   collect.php  the collector;  c.php  its light door;  t.js  the tracker;  recorder.js  the replay + heatmap recorder
  *   own.php      tables and the private data folder;  store.php  reads them;  data.php  builds visits, labels, totals
+ *   apphost.php  the app on its own address (stats.yourdomain.org)
  *   front.php    the app at yoursite/stats and its sign-in;  setup.php  wp-admin → Chabad Stats → Sites & Setup
  *   api.php      REST routes cbv/v1/* for the app;  who.php  visit details and link clicks sent by t.js
  *   settings.php goals, visitor alerts, email reports, API keys, GiveWP donations
@@ -25,7 +26,7 @@
 if ( ! defined( 'ABSPATH' ) ) exit;
 if ( defined( 'CBV_VER' ) ) return; // another copy of Chabad Stats is already running
 
-define( 'CBV_VER', '1.0.0' );
+define( 'CBV_VER', '1.1.0' );
 define( 'CBV_DIR', __DIR__ );
 define( 'CBV_FILE', __FILE__ );
 require_once __DIR__ . '/base.php';
@@ -41,8 +42,9 @@ function cbv_tz_name() {
 define( 'CBV_TZ', cbv_tz_name() );
 /** Where the app lives: yoursite/stats (the last part can be changed in Setup). */
 define( 'CBV_SLUG', sanitize_title( (string) get_option( 'cbv_slug', 'stats' ) ) ?: 'stats' );
-define( 'CBV_URL', home_url( '/' . CBV_SLUG ) );
-define( 'CBV_PATH', rtrim( (string) parse_url( CBV_URL, PHP_URL_PATH ), '/' ) );
+require_once __DIR__ . '/apphost.php';
+define( 'CBV_URL', cbv_app_live() ? cbv_scheme() . '://' . cbv_app_host() : cbv_site_app() ); // or its own address (apphost.php)
+define( 'CBV_PATH', cbv_on_app_host() ? '' : rtrim( (string) parse_url( cbv_site_app(), PHP_URL_PATH ), '/' ) );
 
 /** Your sites with the names you gave them. */
 function cbv_sites() {
@@ -143,7 +145,7 @@ add_action( 'init', function () {
 /* ---------- who may use the app ---------- */
 function cbv_can_wp() { return current_user_can( 'manage_options' ) || ( cbv_opt( 'editors' ) && current_user_can( 'edit_others_posts' ) ); }
 function cbv_can() {
-	if ( cbv_can_wp() ) return true;
+	if ( cbv_can_wp() || cbv_team_can() ) return true;
 	return function_exists( 'cbm_can' ) && cbm_can(); // Chabad Mail's team login, when that plugin is here too
 }
 
@@ -210,7 +212,7 @@ function cbv_boot( $extra ) {
 	$sites = array();
 	foreach ( cbv_sites() as $k => $s ) $sites[] = array( 'k' => $k, 'name' => $s['name'], 'id' => $s['id'], 'host' => $s['host'] );
 	return apply_filters( 'cbv_boot', array_merge( array(
-		'root'  => esc_url_raw( rest_url( 'cbv/v1/' ) ),
+		'root'  => esc_url_raw( cbv_rest() ),
 		'asset' => cbv_asset( '' ),
 		'host'  => preg_replace( '#^https?://#', '', CBV_URL ),
 		'setup' => current_user_can( 'manage_options' ) ? admin_url( 'admin.php?page=chabad-stats-setup' ) : '',

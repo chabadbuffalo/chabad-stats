@@ -108,7 +108,7 @@ function cbv_share_page( $token ) {
 	$lens = $len >= 60 ? floor( $len / 60 ) . ' min ' . ( $len % 60 ) . ' s' : ( $len ? $len . ' s' : '' );
 	$sub  = $sh ? implode( ' · ', array_filter( array( implode( ' → ', $names ), $when, $sh['n'] . ( 1 === (int) $sh['n'] ? ' page' : ' pages' ), $sh['n'] > 1 ? $lens : '' ) ) ) : '';
 	$desc = $sh ? 'A recorded visit to ' . implode( ', ', $names ) . '.' : 'This recording is not shared any more.';
-	$data = add_query_arg( 't', $token, rest_url( 'cbv/v1/shared' ) );
+	$data = add_query_arg( 't', $token, cbv_rest( 'shared' ) );
 	?><!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow"><title>Session replay · Chabad Stats</title>
@@ -336,7 +336,7 @@ function cbv_track_drop( $kind, $tok ) {
 function cbv_track_hit( $kind, $tok ) {
 	global $wpdb;
 	if ( 'GET' !== ( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) ) return;
-	if ( in_array( $kind, array( 'r', 'v' ), true ) && ( cbv_can_wp() || ( function_exists( 'cbm_session' ) && cbm_session() ) ) ) return;
+	if ( in_array( $kind, array( 'r', 'v' ), true ) && ( cbv_can_wp() || cbv_session() || ( function_exists( 'cbm_session' ) && cbm_session() ) ) ) return;
 	$ua = substr( (string) ( $_SERVER['HTTP_USER_AGENT'] ?? '' ), 0, 400 );
 	$ip = cbv_ip_real();
 	$mine = (array) cbv_opt( 'skip_ips' );

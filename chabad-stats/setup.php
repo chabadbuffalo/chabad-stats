@@ -13,6 +13,7 @@ add_action( 'admin_post_cbv_setup', function () {
 	if ( 'add' === $do ) $m = cbv_site_add( (string) ( $p['address'] ?? '' ), (string) ( $p['name'] ?? '' ) ) ? 'added' : 'badsite';
 	elseif ( 'remove' === $do ) $m = cbv_site_remove( sanitize_key( $p['site'] ?? '' ) ) ? 'removed' : 'badsite';
 	elseif ( 'geo' === $do ) { wp_schedule_single_event( time() - 1, 'cbv_geoip_first' ); if ( ! get_option( 'cbv_geo_ok' ) ) wp_schedule_single_event( time(), 'cbv_places_first' ); spawn_cron(); $m = 'geo'; }
+	elseif ( 'host' === $do ) $m = cbv_app_host_save( $p );
 	elseif ( 'save' === $do ) {
 		$o = cbv_opts();
 		foreach ( array( 'replay', 'heat', 'auto', 'staff', 'gpc', 'geo', 'editors', 'wipe' ) as $k ) $o[ $k ] = empty( $p[ $k ] ) ? 0 : 1;
@@ -58,13 +59,13 @@ function cbv_checks() {
 
 function cbv_setup_page() {
 	$o = cbv_opts();
-	$msg = array( 'saved' => 'Saved.', 'added' => 'Site added. Put its tag on that site (below).', 'removed' => 'The site and everything recorded for it were deleted.', 'badsite' => 'That address could not be used, or the site is already on the list.', 'badslug' => 'Saved, but that address is already used by a page on this website. The app stays where it was.', 'geo' => 'The download has started. Look again in a few minutes.' )[ sanitize_key( $_GET['m'] ?? '' ) ] ?? '';
+	$msg = array( 'saved' => 'Saved.', 'hoston' => 'Chabad Stats now has its own address. Open it and install the phone app from there.', 'hostoff' => 'Chabad Stats is back on the website’s address.', 'hostbad' => 'That is not a usable address. It must be different from the website’s, like stats.yourdomain.org.', 'hostfail' => 'That address does not reach this website yet, so nothing was changed. Check that the subdomain uses the same folder, has HTTPS, and that its DNS record exists (it can take an hour).', 'added' => 'Site added. Put its tag on that site (below).', 'removed' => 'The site and everything recorded for it were deleted.', 'badsite' => 'That address could not be used, or the site is already on the list.', 'badslug' => 'Saved, but that address is already used by a page on this website. The app stays where it was.', 'geo' => 'The download has started. Look again in a few minutes.' )[ sanitize_key( $_GET['m'] ?? '' ) ] ?? '';
 	$form = function ( $do ) { echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="cbv_setup"><input type="hidden" name="do" value="' . esc_attr( $do ) . '">'; wp_nonce_field( 'cbv_setup' ); };
 	$chk  = function ( $k, $text ) use ( $o ) { echo '<label style="display:block;margin:6px 0"><input type="checkbox" name="' . esc_attr( $k ) . '" value="1"' . checked( ! empty( $o[ $k ] ), true, false ) . '> ' . $text . '</label>'; };
 	$own  = cbv_site_of_origin( home_url() );
 	$sites = cbv_sites();
 	echo '<div class="wrap" style="max-width:900px"><h1>Chabad Stats: Sites &amp; Setup</h1>';
-	if ( $msg ) echo '<div class="notice notice-' . ( in_array( $_GET['m'], array( 'badsite', 'badslug' ), true ) ? 'error' : 'success' ) . '"><p>' . esc_html( $msg ) . '</p></div>';
+	if ( $msg ) echo '<div class="notice notice-' . ( in_array( $_GET['m'], array( 'badsite', 'badslug', 'hostbad', 'hostfail' ), true ) ? 'error' : 'success' ) . '"><p>' . esc_html( $msg ) . '</p></div>';
 	echo '<h2>Checklist</h2><ul>';
 	foreach ( cbv_checks() as $c ) echo '<li><span class="dashicons dashicons-' . ( 1 === $c[0] ? 'yes-alt' : ( 2 === $c[0] ? 'clock' : 'warning' ) ) . '" style="color:' . ( 1 === $c[0] ? '#1c7c3c' : ( 2 === $c[0] ? '#8a5300' : '#b3261e' ) ) . '"></span> ' . wp_kses_post( $c[1] ) . '</li>';
 	echo '</ul>';
@@ -100,6 +101,7 @@ function cbv_setup_page() {
 	$chk( 'editors', 'Editors may open Chabad Stats too (administrators always can)' );
 	$chk( 'wipe', 'Delete everything recorded if this plugin is ever deleted' );
 	echo '<p><button class="button button-primary">Save</button></p></form>';
+	cbv_app_host_form( $form );
 	echo '<h2 style="margin-top:28px">Tell your visitors</h2><p>Say in your privacy policy that visits are recorded. Suggested wording is in <a href="' . esc_url( admin_url( 'options-privacy.php?tab=policyguide' ) ) . '">Settings → Privacy → Policy Guide</a>. Some places require consent before recording; if yours does, switch off automatic recording and let your consent tool load the tag.</p></div>';
 }
 

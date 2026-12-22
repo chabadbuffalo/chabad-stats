@@ -13,7 +13,8 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 add_action( 'init', 'cbv_front', 1 );
 function cbv_front() {
 	$p = (string) parse_url( $_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH );
-	if ( $p !== CBV_PATH && 0 !== strpos( $p, CBV_PATH . '/' ) ) return;
+	$own = cbv_on_app_host();
+	if ( $own ? ( wp_doing_cron() || ! cbv_app_host_gate( $p ) ) : ( $p !== CBV_PATH && 0 !== strpos( $p, CBV_PATH . '/' ) ) ) return;
 	if ( ! defined( 'DONOTCACHEPAGE' ) ) define( 'DONOTCACHEPAGE', true );
 	$q = rtrim( substr( $p, strlen( CBV_PATH ) ), '/' );
 	if ( '/n/ep' === $q && 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) cbv_push_fetch( 'ep' );
@@ -28,9 +29,11 @@ function cbv_front() {
 	header( 'Referrer-Policy: same-origin' );
 	if ( preg_match( '#^/l/([A-Za-z0-9]{32})$#', $q, $m ) ) cbv_log_page( $m[1] );
 	if ( preg_match( '#^/r/([A-Za-z0-9]{32})$#', $q, $m ) ) cbv_share_page( $m[1] );
-	$self = CBV_URL . '/';
+	if ( $own ) cbv_app_host_page();
+	$self = cbv_site_app() . '/';
 	if ( '' !== $q ) { wp_safe_redirect( $self, 302 ); exit; }
 	if ( $p === CBV_PATH ) { wp_safe_redirect( $self . ( empty( $_SERVER['QUERY_STRING'] ) ? '' : '?' . $_SERVER['QUERY_STRING'] ), 302 ); exit; } // the installed app needs the closing slash
+	if ( cbv_can_wp() && cbv_app_live() ) cbv_handoff( get_current_user_id() );
 	if ( cbv_can_wp() ) cbv_front_app( array( 'nonce' => wp_create_nonce( 'wp_rest' ), 'admin' => admin_url(), 'signout' => str_replace( '&amp;', '&', wp_logout_url( $self ) ) ) );
 
 	$mail = function_exists( 'cbm_session' ) && function_exists( 'cbm_try_password' );
@@ -40,6 +43,7 @@ function cbv_front() {
 		cbv_front_login( '', '', $self );
 		exit;
 	}
+	if ( $mail && cbv_app_live() && cbm_session() ) { $s = cbm_session(); cbv_handoff( $s['uid'], $s['uid'] ? '' : cbv_team_sig() ); }
 	if ( $mail && ( $s = cbm_session() ) ) cbv_front_app( array( 'token' => $s['csrf'], 'signout' => $self . '?signout=1' ) );
 	if ( is_user_logged_in() ) wp_die( 'Your account on this website cannot open Chabad Stats. Ask an administrator.', 'Chabad Stats', array( 'response' => 403 ) );
 	if ( ! $mail ) { wp_safe_redirect( wp_login_url( $self ), 302 ); exit; }
@@ -125,14 +129,14 @@ button { width: 100%; height: 50px; margin-top: 6px; border: 0; border-radius: 1
 	<h1><img src="<?php echo esc_url( $u . 'icon.svg?v=3' ); ?>" alt="">Chabad Stats</h1>
 	<p class="sub">Sign in with your Chabad Mail username and password.</p>
 	<?php if ( $err ) : ?><p class="msg" role="alert"><?php echo esc_html( $err ); ?></p><?php endif; ?>
-	<form method="post" action="<?php echo esc_url( $self ?: CBV_URL . '/' ); ?>">
+	<form method="post" action="<?php echo esc_url( $self ?: cbv_site_app() . '/' ); ?>">
 		<label for="u">Username</label>
 		<input id="u" name="cbm_user" type="text" value="<?php echo esc_attr( $user ); ?>" autocomplete="username" autocapitalize="none" spellcheck="false" required<?php echo $user ? '' : ' autofocus'; ?>>
 		<label for="p">Password</label>
 		<input id="p" name="cbm_pw" type="password" autocomplete="current-password" required<?php echo $user ? ' autofocus' : ''; ?>>
 		<button type="submit">Sign in</button>
 	</form>
-	<p class="foot">WordPress admin? <a href="<?php echo esc_url( wp_login_url( CBV_URL . '/' ) ); ?>">Sign in with WordPress</a>.</p>
+	<p class="foot">WordPress admin? <a href="<?php echo esc_url( wp_login_url( cbv_site_app() . '/' ) ); ?>">Sign in with WordPress</a>.</p>
 </main></body></html>
 <?php
 }

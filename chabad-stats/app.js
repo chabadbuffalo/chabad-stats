@@ -124,7 +124,7 @@
 		opt = opt || {};
 		var h = { Accept: 'application/json' };
 		if (C.nonce) h['X-WP-Nonce'] = C.nonce;
-		if (C.token) h['X-CBM-Token'] = C.token;
+		if (C.token) h['X-CBM-Token'] = C.token; if (C.own) h['X-CBV-Token'] = C.own;
 		if (opt.body) h['Content-Type'] = 'application/json';
 		return fetch(C.root + path, { method: opt.method || 'GET', headers: h, credentials: 'same-origin', cache: 'no-store', body: opt.body ? JSON.stringify(opt.body) : undefined })
 			.then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j && j.message || ('Error ' + r.status)); return j; }); });
@@ -1297,7 +1297,7 @@
 			}, 3000);
 		}
 		function getFile() {
-			var h = {}; if (C.nonce) h['X-WP-Nonce'] = C.nonce; if (C.token) h['X-CBM-Token'] = C.token;
+			var h = {}; if (C.nonce) h['X-WP-Nonce'] = C.nonce; if (C.token) h['X-CBM-Token'] = C.token; if (C.own) h['X-CBV-Token'] = C.own;
 			fetch(C.root + 'video-file?t=' + S.tok, { headers: h, credentials: 'same-origin', cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('Error ' + r.status); return r.blob(); })
 				.then(function (bl) { S.blob = bl; if (!isGone()) draw(); })
 				.catch(function (e) { S.vid = 'failed'; S.msg = 'The video could not be fetched (' + (e.message || e) + ').'; if (!isGone()) draw(); });
