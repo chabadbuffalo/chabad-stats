@@ -3,7 +3,7 @@
  * Plugin Name: Chabad Stats
  * Plugin URI: https://www.chabadbuffalo.com/apps/stats/
  * Description: See who is visiting your websites, as it happens: visitor activity, session replays, heatmaps, traffic sources, links, weekly emails and a phone app. Everything stays on your own server.
- * Version: 1.1.0
+ * Version: 1.1.1
  * Requires at least: 6.0
  * Requires PHP: 8.0
  * Author: ChabadBuffalo.com
@@ -26,7 +26,7 @@
 if ( ! defined( 'ABSPATH' ) ) exit;
 if ( defined( 'CBV_VER' ) ) return; // another copy of Chabad Stats is already running
 
-define( 'CBV_VER', '1.1.0' );
+define( 'CBV_VER', '1.1.1' );
 define( 'CBV_DIR', __DIR__ );
 define( 'CBV_FILE', __FILE__ );
 require_once __DIR__ . '/base.php';
