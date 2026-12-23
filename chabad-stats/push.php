@@ -63,9 +63,15 @@ function cbv_push_wake( $id ) {
 	if ( $code >= 200 && $code < 300 ) { $subs[ $id ]['last_ok'] = time(); cbv_push_save( $subs ); return true; }
 	return false;
 }
-function cbv_push_queue( $id, $title, $body, $url, $tag ) {
+/** Title of a visit's notification, with the names as they are now. */
+function cbv_push_title( $site, $lid, $page ) {
+	$n = $lid ? ( cbv_labels()['l'][ $lid ]['n'] ?? '' ) : '';
+	return mb_substr( ( '' !== $n ? '⭐ ' . $n . ' · ' : '' ) . ( cbv_sites()[ $site ]['name'] ?? $site ) . ' ' . ( $page ?: '/' ), 0, 90 );
+}
+/** $of = array( site key, label id, page ): kept with a waiting notification, so a site or label renamed meanwhile shows its new name. */
+function cbv_push_queue( $id, $title, $body, $url, $tag, $of = null ) {
 	global $wpdb;
-	$wpdb->insert( cbv_push_table(), array( 'sub_id' => 'v' . $id, 'payload' => wp_json_encode( array( 'title' => $title, 'body' => $body, 'url' => $url, 'tag' => $tag ) ), 'created_at' => current_time( 'mysql', true ) ) );
+	$wpdb->insert( cbv_push_table(), array( 'sub_id' => 'v' . $id, 'payload' => wp_json_encode( array( 'title' => $title, 'body' => $body, 'url' => $url, 'tag' => $tag, 'of' => $of ) ), 'created_at' => current_time( 'mysql', true ) ) );
 }
 /** Queue a notification for every device that wants it, then wake them. $alert = it is about a labelled visitor with "tell me when back" on. */
 function cbv_push_notify( $alert, $title, $body, $url, $tag, $digest = array() ) {
@@ -76,7 +82,7 @@ function cbv_push_notify( $alert, $title, $body, $url, $tag, $digest = array() )
 		$now = $alert && ! empty( $s['prefs']['alerts'] ); // labelled visitors: always right away
 		if ( ! $now && empty( $s['prefs']['visits'] ) ) continue;
 		if ( ! $now && 'now' !== ( $s['prefs']['freq'] ?? 'now' ) ) { cbv_push_digest_add( $id, $digest ); continue; } // summary later
-		cbv_push_queue( $id, $title, $body, $url, $tag );
+		cbv_push_queue( $id, $title, $body, $url, $tag, $digest['of'] ?? null );
 		if ( ! $quiet && cbv_push_wake( $id ) ) $woke++;
 	}
 	return $woke;
@@ -111,7 +117,7 @@ function cbv_push_digest_tick() {
 		}
 		if ( ! $due ) continue;
 		arsort( $g['sites'] ); arsort( $g['places'] );
-		$sites = array(); foreach ( $g['sites'] as $k => $n ) $sites[] = $k . ' ' . $n;
+		$sites = array(); foreach ( $g['sites'] as $k => $n ) $sites[] = ( cbv_sites()[ $k ]['name'] ?? $k ) . ' ' . $n; // counted by site key, named when sent
 		$per   = array( '15m' => 'in the last 15 minutes', '1h' => 'in the last hour', '3h' => 'in the last 3 hours', '1d' => 'today' );
 		$title = $g['n'] . ' new visit' . ( 1 === (int) $g['n'] ? '' : 's' ) . ' ' . ( $per[ $f ] ?? '' );
 		$body  = implode( ' · ', $sites ) . ( $g['places'] ? ' — ' . implode( ', ', array_slice( array_keys( $g['places'] ), 0, 4 ) ) . ( count( $g['places'] ) > 4 ? '…' : '' ) : '' );
@@ -151,6 +157,8 @@ function cbv_push_fetch( $secret ) {
 	$again = 0;
 	if ( $items ) { $last[ $id ] = array( 't' => time(), 'items' => array_slice( $items, -3 ) ); update_option( 'cbv_push_last', $last, false ); }
 	elseif ( ! empty( $last[ $id ] ) && time() - (int) $last[ $id ]['t'] < 900 ) { $items = $last[ $id ]['items']; $again = 1; }
+	foreach ( $items as &$it ) { if ( ! empty( $it['of'] ) ) $it['title'] = cbv_push_title( ...$it['of'] ); unset( $it['of'] ); }
+	unset( $it );
 	$out = array( 'items' => $items, 'again' => $again );
 	if ( '' !== $ep ) $out['k'] = $key;
 	echo wp_json_encode( $out );
@@ -202,14 +210,14 @@ add_action( 'cbv_new_visit', function ( $r, $lid ) {
 		if ( $n >= 10 ) return;
 		set_transient( $k, $n + 1, 120 );
 	}
-	$site  = cbv_sites()[ $r['site'] ]['name'] ?? $r['site'];
 	list( $cc, $rg, $ct ) = cbv_where( $r['ip'] );
 	if ( ! $alert && cbv_push_skip_place( $cc, $ct ) ) return;
 	$place = implode( ', ', array_filter( array( $ct, preg_replace( '/^[A-Z]{2}-/', '', $rg ), 'US' === $cc ? '' : $cc ) ) );
 	$ref   = preg_replace( '/^www\./', '', (string) parse_url( (string) ( $r['ref'] ?? '' ), PHP_URL_HOST ) );
 	$own   = preg_replace( '/^www\./', '', cbv_sites_base()[ $r['site'] ]['host'] );
-	$title = ( $lid ? '⭐ ' . $L[ $lid ]['n'] . ' · ' : '' ) . $site . ' ' . ( $r['page'] ?: '/' );
+	$of    = array( $r['site'], $lid, $r['page'] );
+	$title = cbv_push_title( ...$of );
 	$body  = implode( ' · ', array_filter( array( $place, $r['md'] ?: trim( preg_replace( '/\s[\d.]+$/', '', (string) $r['br'] ) . ( $r['os'] ? ' / ' . $r['os'] : '' ) ), $r['isp'], $ref && $ref !== $own ? 'from ' . $ref : '' ) ) );
 	$url   = CBV_URL . '/#/visitor?s=' . rawurlencode( $r['site'] ) . '&sid=' . rawurlencode( $r['sess'] ) . '&vid=' . rawurlencode( $r['vid'] ) . '&v=' . rawurlencode( $r['visit'] );
-	cbv_push_notify( $alert, mb_substr( $title, 0, 90 ), mb_substr( $body, 0, 160 ), $url, 'v-' . substr( $r['visit'], 0, 13 ), array( 'site' => $site, 'place' => $place ) );
+	cbv_push_notify( $alert, $title, mb_substr( $body, 0, 160 ), $url, 'v-' . substr( $r['visit'], 0, 13 ), array( 'site' => $r['site'], 'place' => $place, 'of' => $of ) );
 }, 10, 2 );

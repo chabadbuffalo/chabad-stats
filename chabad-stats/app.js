@@ -652,7 +652,11 @@
 		var sc = main.scrollTop;
 		return Promise.resolve(fn(main, isLive)).then(function (html) {
 			if (seq !== renderSeq || html == null) return;
-			main.innerHTML = html;
+			// a fresh <main> for every drawing: the click handlers of the drawing before go away with the old one (they piled up: two popups per click)
+			var next = main.cloneNode(false);
+			next.innerHTML = html;
+			main.replaceWith(next);
+			main = next;
 			if (isLive) main.scrollTop = sc; else { main.scrollTop = NAVBACK && SCR[location.hash] != null ? SCR[location.hash] : 0; NAVBACK = false; }
 			bindTools(main);
 			if (AFTER) { var a = AFTER; AFTER = null; a(main); }
